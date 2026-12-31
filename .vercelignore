@@ -1,6 +1,6 @@
 *.mp4
 *.heic
-*.webp
+/*.webp
 1.jpg
 /20*.jpg
 Screenshot_*.png

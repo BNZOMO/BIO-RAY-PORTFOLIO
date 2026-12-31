@@ -5,6 +5,8 @@ document.querySelectorAll('.cover-image img, .image-frame img').forEach((image) 
   const showFallback = () => {
     const fallback = image.dataset.fallback;
     if (fallback && image.src !== fallback) {
+      image.removeAttribute('srcset');
+      image.closest('picture')?.querySelectorAll('source').forEach((source) => source.removeAttribute('srcset'));
       image.src = fallback;
       return;
     }
@@ -52,7 +54,7 @@ document.querySelectorAll('.project-case-gallery').forEach((gallery) => {
     const clickedIndex = images.indexOf(clickedImage);
     projectImageGallery.replaceChildren(...images.map((image) => {
       const preview = new Image();
-      preview.src = image.currentSrc;
+      preview.src = image.dataset.fullSrc || image.currentSrc;
       preview.alt = image.alt;
       return preview;
     }));
@@ -80,7 +82,22 @@ document.querySelectorAll('.project-case-gallery img').forEach((image) => {
 
 document.querySelector('.project-image-close').addEventListener('click', () => projectImageDialog.close());
 
-document.querySelector('.print-button').addEventListener('click', () => window.print());
+document.querySelector('.print-button').addEventListener('click', async () => {
+  const images = [...document.querySelectorAll('img')];
+  const collapsedProjects = [...document.querySelectorAll('.project-case:not([open])')];
+  collapsedProjects.forEach((project) => { project.open = true; });
+  images.forEach((image) => { image.loading = 'eager'; });
+
+  try {
+    await Promise.all(images.map((image) => image.decode()));
+    window.print();
+  } catch (error) {
+    console.error('Unable to prepare portfolio images for PDF printing.', error);
+    window.alert('Some portfolio images could not be prepared for the PDF. Please check your connection and try again.');
+  } finally {
+    collapsedProjects.forEach((project) => { project.open = false; });
+  }
+});
 
 document.querySelector('#enquiry-form').addEventListener('submit', (event) => {
   event.preventDefault();
